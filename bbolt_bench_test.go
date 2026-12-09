@@ -113,16 +113,17 @@ func newBoltBenchmarkStore(dir string) (s *boltBenchmarkStore, err error) {
 		return nil, err
 	}
 
-	s = &boltBenchmarkStore{path: filepath.Join(dir, "bolt.db")}
-	if s.db, err = bbolt.Open(s.path, 0o600, nil); err != nil {
+	var out boltBenchmarkStore
+	out.path = filepath.Join(dir, "bolt.db")
+	if out.db, err = bbolt.Open(out.path, 0o600, nil); err != nil {
 		return nil, fmt.Errorf("open bbolt database: %w", err)
 	}
 
-	if err = s.createBucket(); err != nil {
-		return nil, errors.Join(err, s.Close())
+	if err = out.createBucket(); err != nil {
+		return nil, errors.Join(err, out.Close())
 	}
 
-	return s, nil
+	return &out, nil
 }
 
 type boltBenchmarkStore struct {

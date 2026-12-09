@@ -155,8 +155,8 @@ func BenchmarkLMDBConcurrentPointRead(b *testing.B) {
 					var run = func(ops int, trace []int) error {
 						for i := range ops {
 							var mut = d.mutations[trace[(offset+i)%len(trace)]]
-							if err := txn.Renew(); err != nil {
-								return err
+							if renewErr := txn.Renew(); renewErr != nil {
+								return renewErr
 							}
 
 							value, getErr := txn.Get(s.dbi, mut.Key)
@@ -276,29 +276,25 @@ func newLMDBBenchmarkStore(dir string) (s *lmdbBenchmarkStore, err error) {
 		return nil, err
 	}
 
-	var env *lmdb.Env
-	if env, err = lmdb.NewEnv(); err != nil {
+	var out lmdbBenchmarkStore
+	out.dir = dir
+	if out.env, err = lmdb.NewEnv(); err != nil {
 		return nil, fmt.Errorf("create lmdb environment: %w", err)
 	}
 
-	s = &lmdbBenchmarkStore{
-		env: env,
-		dir: dir,
+	if err = out.configure(); err != nil {
+		return nil, errors.Join(err, out.Close())
 	}
 
-	if err = s.configure(); err != nil {
-		return nil, errors.Join(err, s.Close())
+	if err = out.env.Open(dir, 0, 0o600); err != nil {
+		return nil, errors.Join(fmt.Errorf("open lmdb environment %q: %w", dir, err), out.Close())
 	}
 
-	if err = s.env.Open(dir, 0, 0o600); err != nil {
-		return nil, errors.Join(fmt.Errorf("open lmdb environment %q: %w", dir, err), s.Close())
+	if err = out.openDBI(); err != nil {
+		return nil, errors.Join(err, out.Close())
 	}
 
-	if err = s.openDBI(); err != nil {
-		return nil, errors.Join(err, s.Close())
-	}
-
-	return s, nil
+	return &out, nil
 }
 
 type lmdbBenchmarkStore struct {

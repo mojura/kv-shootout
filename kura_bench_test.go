@@ -171,15 +171,14 @@ func TestKuraBenchmarkStore(t *testing.T) {
 }
 
 func newKuraBenchmarkStore(dir string, options kura.Options) (s *kuraBenchmarkStore, err error) {
-	s = &kuraBenchmarkStore{
-		batch: kura.NewBatch(),
-	}
+	var out kuraBenchmarkStore
+	out.batch = kura.NewBatch()
 
-	if s.store, err = kura.NewStoreWithOptions(dir, options); err != nil {
+	if out.store, err = kura.NewStoreWithOptions(dir, options); err != nil {
 		return nil, fmt.Errorf("open kura store %q: %w", dir, err)
 	}
 
-	return s, nil
+	return &out, nil
 }
 
 type kuraBenchmarkStore struct {

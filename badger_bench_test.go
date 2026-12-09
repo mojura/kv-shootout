@@ -116,12 +116,13 @@ func newBadgerBenchmarkStore(dir string) (s *badgerBenchmarkStore, err error) {
 		WithSyncWrites(true).
 		WithLogger(nil)
 
-	s = &badgerBenchmarkStore{dir: dir}
-	if s.db, err = badger.Open(opts); err != nil {
+	var out badgerBenchmarkStore
+	out.dir = dir
+	if out.db, err = badger.Open(opts); err != nil {
 		return nil, fmt.Errorf("open badger database %q: %w", dir, err)
 	}
 
-	return s, nil
+	return &out, nil
 }
 
 type badgerBenchmarkStore struct {
